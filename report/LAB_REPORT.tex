@@ -1,0 +1,967 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{parskip}
+\usepackage{graphicx}
+\usepackage{float}
+
+% Code listing style
+\definecolor{codebg}{rgb}{0.97,0.97,0.97}
+\definecolor{codeframe}{rgb}{0.8,0.8,0.8}
+\definecolor{keyword}{rgb}{0.0,0.0,0.6}
+\definecolor{comment}{rgb}{0.4,0.4,0.4}
+\definecolor{string}{rgb}{0.0,0.5,0.0}
+
+\lstdefinestyle{python}{
+    language=Python,
+    backgroundcolor=\color{codebg},
+    frame=single,
+    rulecolor=\color{codeframe},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{keyword}\bfseries,
+    commentstyle=\color{comment}\itshape,
+    stringstyle=\color{string},
+    breaklines=true,
+    showstringspaces=false,
+    tabsize=4,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=5pt,
+}
+
+\lstdefinestyle{html}{
+    language=HTML,
+    backgroundcolor=\color{codebg},
+    frame=single,
+    rulecolor=\color{codeframe},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{keyword}\bfseries,
+    stringstyle=\color{string},
+    breaklines=true,
+    showstringspaces=false,
+    tabsize=2,
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    numbersep=5pt,
+}
+
+\lstdefinestyle{plain}{
+    backgroundcolor=\color{codebg},
+    frame=single,
+    rulecolor=\color{codeframe},
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    showstringspaces=false,
+}
+
+% Header/Footer
+\pagestyle{fancy}
+\fancyhf{}
+\cfoot{\thepage}
+
+% Section formatting
+\titleformat{\section}{\large\bfseries}{}{0em}{}[\titlerule]
+\titleformat{\subsection}{\normalsize\bfseries}{}{0em}{}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=blue,
+}
+
+% -----------------------------------------------
+\begin{document}
+
+% Title Page
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    \rule{\linewidth}{0.5pt}\\[0.4cm]
+    {\huge\bfseries Django Concepts: Lab4\par}
+    \rule{\linewidth}{0.5pt}\\[1.5cm]
+    {\large\textbf{Name:} Aayush Subedi\par}
+    \vspace{0.3cm}
+    {\large\textbf{Roll No:} 080BCT005\par}
+    \vspace{0.3cm}
+    {\large\textbf{Date:} March 30, 2026\par}
+    \vspace{0.3cm}
+    {\large\textbf{GitHub:} \href{https://github.com/silentincog/Web-Lab-4}{https://github.com/silentincog/Web-Lab-4}\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% -----------------------------------------------
+\section{Brief Description of the Project}
+
+This project is a Django web application built to demonstrate core web application development concepts. It is structured as a single Django project (\texttt{demo\_project}) containing one application (\texttt{demo}).
+
+The application covers the following concepts:
+
+\begin{itemize}
+    \item How HTTP requests are received and responses are sent back (text, JSON, HTML)
+    \item How HTML forms handle GET and POST data
+    \item How sessions and cookies persist user state across requests
+    \item How URL routing maps incoming requests to view functions
+    \item How middleware intercepts requests and responses for logging, error handling, and security
+    \item How Django templates render dynamic HTML from view context
+    \item How a relational database (SQLite) and a NoSQL-style key-value store (Django Cache) differ
+    \item How full CRUD operations work using Django's ORM
+    \item How Django's built-in authentication handles login, logout, and session-based access control
+\end{itemize}
+
+The application is intentionally plain with no frontend styling --- all pages are minimal HTML to keep the focus on backend concepts.
+
+\subsection*{Project Structure}
+
+\begin{lstlisting}[style=plain]
+lab4/
+|-- demo_project/           # Project configuration
+|   |-- settings.py         # DB, cache, middleware, logging config
+|   `-- urls.py             # Root URL configuration
+|-- demo/                   # Application
+|   |-- models.py           # Category, Product, Order models
+|   |-- views.py            # All view functions
+|   |-- urls.py             # App URL patterns
+|   `-- middleware.py       # Custom middleware classes
+|-- templates/
+|   `-- demo/
+|       |-- simple.html     # Template demo
+|       |-- form.html       # Form & session demo
+|       |-- database.html   # CRUD & ORM demo
+|       `-- nosql.html      # NoSQL key-value demo
+|-- db.sqlite3              # Relational database (SQLite)
+|-- cache_data/             # NoSQL file-based cache
+`-- manage.py
+\end{lstlisting}
+
+% -----------------------------------------------
+\section{MVT (Model-View-Template) Architecture}
+
+Django follows the \textbf{MVT} pattern --- its own variant of MVC where the framework itself acts as the Controller by managing URL dispatch and request handling.
+
+\subsection*{Architecture Diagram}
+
+\begin{lstlisting}[style=plain]
+Browser Request
+      |
+      v
++---------------------+
+|   URLs (urls.py)    |  --> Routes request to correct view
++---------------------+
+      |
+      v
++---------------------+
+|  Middleware Stack   |  --> Logging, Security, Error Handling
++---------------------+
+      |
+      v
++---------------------+
+|   View (views.py)   |  --> Business logic
++---------------------+
+       /           \
+      v             v
++---------+   +------------------+
+|  Model  |   |  Template (.html)|
+|(models) |   |  (templates/)    |
++---------+   +------------------+
+     |
+     v
++---------------------+
+|  Database           |
+|  SQLite (Relational)|
+|  Cache (NoSQL)      |
++---------------------+
+\end{lstlisting}
+
+\subsection*{Component Responsibilities}
+
+\begin{center}
+\begin{tabular}{>{\bfseries}p{2.8cm} p{3.8cm} p{5cm}}
+\toprule
+Component & File & Responsibility \\
+\midrule
+Model & \texttt{demo/models.py} & Defines data structure, maps to database tables \\
+View & \texttt{demo/views.py} & Handles request logic, queries models, returns responses \\
+Template & \texttt{templates/demo/*.html} & Renders dynamic HTML using context from views \\
+URL Conf & \texttt{demo/urls.py} & Maps URL patterns to view functions \\
+Middleware & \texttt{demo/middleware.py} & Intercepts every request/response \\
+Settings & \texttt{demo\_project/settings.py} & Configures all components \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% -----------------------------------------------
+\section{Code of Major Components}
+
+\subsection{Models (\texttt{demo/models.py})}
+
+Defines three relational models. \texttt{Product} has a \texttt{ForeignKey} to \texttt{Category}, and \texttt{Order} links both \texttt{User} and \texttt{Product}.
+
+\begin{lstlisting}[style=python]
+from django.db import models
+from django.contrib.auth.models import User
+
+
+class Category(models.Model):
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        verbose_name_plural = "Categories"
+
+    def __str__(self):
+        return self.name
+
+
+class Product(models.Model):
+    name = models.CharField(max_length=200)
+    description = models.TextField()
+    price = models.DecimalField(max_digits=10, decimal_places=2)
+    category = models.ForeignKey(Category, on_delete=models.CASCADE)
+    stock = models.IntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.name
+
+
+class Order(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    quantity = models.IntegerField(default=1)
+    total_price = models.DecimalField(max_digits=10, decimal_places=2)
+    status = models.CharField(max_length=50, default='pending')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Order {self.id} - {self.user.username}"
+\end{lstlisting}
+
+\subsection{URL Configuration (\texttt{demo/urls.py})}
+
+Maps URL patterns to view functions. Demonstrates both static routes and dynamic routes using \texttt{<int:pk>} path converters.
+
+\begin{lstlisting}[style=python]
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('', views.index, name='index'),
+
+    # Requests & Responses
+    path('requests/', views.request_demo, name='request_demo'),
+    path('requests/text/', views.text_response, name='text_response'),
+    path('requests/json/', views.json_response, name='json_response'),
+    path('requests/template/', views.template_response, name='template_response'),
+
+    # Forms & Sessions
+    path('form/', views.form_demo, name='form_demo'),
+    path('form/search/', views.form_search, name='form_search'),
+    path('form/submit/', views.form_submit, name='form_submit'),
+
+    # Database CRUD (Relational)
+    path('database/', views.database_demo, name='database_demo'),
+    path('database/create/', views.product_create, name='product_create'),
+    path('database/<int:pk>/', views.product_read, name='product_read'),
+    path('database/<int:pk>/update/', views.product_update, name='product_update'),
+    path('database/<int:pk>/delete/', views.product_delete, name='product_delete'),
+
+    path('nosql/', views.nosql_demo, name='nosql_demo'),
+
+    # Authentication
+    path('auth/', views.auth_status, name='auth_status'),
+    path('auth/login/', views.auth_login, name='auth_login'),
+    path('auth/logout/', views.auth_logout, name='auth_logout'),
+]
+\end{lstlisting}
+
+\subsection{Views (\texttt{demo/views.py})}
+
+Contains all view functions --- the core business logic of the application.
+
+\begin{lstlisting}[style=python]
+from django.http import HttpResponse, JsonResponse
+from django.shortcuts import render, redirect, get_object_or_404
+from django.template import loader
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_http_methods
+from django.core.cache import cache
+from django.middleware.csrf import get_token
+from .models import Product, Category, Order
+
+
+def index(request):
+    return HttpResponse("""
+    <h1>Django Concepts Demo</h1>
+    <ul>
+        <li><a href="/requests/">Requests & Responses</a></li>
+        <li><a href="/form/">Form Handling & Sessions</a></li>
+        <li><a href="/database/">Database & CRUD (Relational)</a></li>
+        <li><a href="/nosql/">NoSQL Key-Value Store</a></li>
+        <li><a href="/auth/">Authentication</a></li>
+        <li><a href="/admin/">Admin Panel</a></li>
+    </ul>
+    """)
+
+
+# --- Requests & Responses ---
+def request_demo(request):
+    method = request.method
+    path = request.path
+    scheme = request.scheme
+    headers = dict(request.headers)
+    cookies = request.COOKIES
+    GET_params = dict(request.GET)
+    session_data = dict(request.session.items())
+
+    content = f"""
+    <h1>Request & Response Demo</h1>
+    <ul>
+        <li><strong>Method:</strong> {method}</li>
+        <li><strong>Path:</strong> {path}</li>
+        <li><strong>Scheme:</strong> {scheme}</li>
+        <li><strong>GET Params:</strong> {GET_params}</li>
+        <li><strong>User-Agent:</strong> {headers.get('User-Agent', 'N/A')}</li>
+        <li><strong>sessionid:</strong> {cookies.get('sessionid', 'Not set')}</li>
+        <li><strong>Session Data:</strong> {session_data}</li>
+    </ul>
+    <ul>
+        <li><a href="/requests/text/">Plain Text Response</a></li>
+        <li><a href="/requests/json/">JSON Response</a></li>
+        <li><a href="/requests/template/">Template Response</a></li>
+    </ul>
+    """
+    return HttpResponse(content)
+
+
+def text_response(request):
+    response = HttpResponse("This is a plain text response",
+                            content_type="text/plain")
+    response['X-Custom-Header'] = 'Custom Value'
+    return response
+
+
+def json_response(request):
+    data = {
+        'message': 'This is a JSON response',
+        'status': 'success',
+        'data': {
+            'id': 1,
+            'name': 'Django Demo',
+            'features': ['ORM', 'Templates', 'Forms', 'Auth']
+        }
+    }
+    return JsonResponse(data)
+
+
+def template_response(request):
+    template = loader.get_template('demo/simple.html')
+    context = {
+        'title': 'Template Response Demo',
+        'message': 'This content comes from the view context!',
+        'items': ['Item 1', 'Item 2', 'Item 3']
+    }
+    return HttpResponse(template.render(context, request))
+
+
+# --- Forms & Sessions ---
+@require_http_methods(["GET", "POST"])
+def form_demo(request):
+    session_count = request.session.get('visit_count', 0)
+    request.session['visit_count'] = session_count + 1
+    request.session['last_visit'] = str(
+        request.session.get('last_visit', 'First visit'))
+
+    context = {
+        'title': 'Form Handling & Sessions Demo',
+        'visit_count': session_count,
+        'last_visit': request.session.get('last_visit'),
+        'session_data': dict(request.session.items())
+    }
+    template = loader.get_template('demo/form.html')
+    return HttpResponse(template.render(context, request))
+
+
+def form_submit(request):
+    if request.method == 'POST':
+        name = request.POST.get('name', '')
+        email = request.POST.get('email', '')
+        message = request.POST.get('message', '')
+        request.session['submitted_name'] = name
+        return HttpResponse(f"""
+            <h1>Form Submitted!</h1>
+            <p>Name: {name}</p>
+            <p>Email: {email}</p>
+            <p>Message: {message}</p>
+            <p><a href="/form/">Back</a></p>
+        """)
+    return redirect('form_demo')
+
+
+# --- Database CRUD ---
+def database_demo(request):
+    products = Product.objects.all()
+    categories = Category.objects.all()
+    context = {
+        'title': 'Database & CRUD Demo',
+        'products': products,
+        'categories': categories
+    }
+    template = loader.get_template('demo/database.html')
+    return HttpResponse(template.render(context, request))
+
+
+def product_create(request):
+    if request.method == 'POST':
+        category = get_object_or_404(Category,
+                                     pk=request.POST.get('category'))
+        product = Product.objects.create(
+            name=request.POST.get('name'),
+            description=request.POST.get('description'),
+            price=request.POST.get('price'),
+            category=category,
+            stock=request.POST.get('stock', 0)
+        )
+        return HttpResponse(f"<h1>Created: {product.name}</h1>"
+                            f"<p><a href='/database/'>Back</a></p>")
+    categories = Category.objects.all()
+    csrf = get_token(request)
+    options = ''.join(
+        f'<option value="{c.id}">{c.name}</option>' for c in categories)
+    return HttpResponse(f"""
+    <h2>Create New Product</h2>
+    <form method="post">
+        <input type="hidden" name="csrfmiddlewaretoken" value="{csrf}">
+        <p><label>Name: <input type="text" name="name" required></label></p>
+        <p><label>Description:
+            <textarea name="description" required></textarea></label></p>
+        <p><label>Price:
+            <input type="number" name="price" step="0.01" required></label></p>
+        <p><label>Category:
+            <select name="category">{options}</select></label></p>
+        <p><label>Stock:
+            <input type="number" name="stock" value="0"></label></p>
+        <button type="submit">Create</button>
+    </form>
+    <p><a href='/database/'>Back</a></p>""")
+
+
+def product_read(request, pk):
+    product = get_object_or_404(Product, pk=pk)
+    return HttpResponse(f"""
+        <h1>{product.name}</h1>
+        <p>Description: {product.description}</p>
+        <p>Price: ${product.price}</p>
+        <p>Category: {product.category.name}</p>
+        <p>Stock: {product.stock}</p>
+        <p><a href='/database/'>Back</a></p>""")
+
+
+def product_update(request, pk):
+    product = get_object_or_404(Product, pk=pk)
+    if request.method == 'POST':
+        product.name = request.POST.get('name', product.name)
+        product.description = request.POST.get('description',
+                                               product.description)
+        product.price = request.POST.get('price', product.price)
+        product.stock = request.POST.get('stock', product.stock)
+        product.save()
+        return HttpResponse(f"<h1>Updated: {product.name}</h1>"
+                            f"<p><a href='/database/'>Back</a></p>")
+    csrf = get_token(request)
+    return HttpResponse(f"""
+    <h2>Update Product</h2>
+    <form method="post">
+        <input type="hidden" name="csrfmiddlewaretoken" value="{csrf}">
+        <p><label>Name:
+            <input type="text" name="name" value="{product.name}"></label></p>
+        <p><label>Description:
+            <textarea name="description">{product.description}</textarea>
+        </label></p>
+        <p><label>Price:
+            <input type="number" name="price" step="0.01"
+             value="{product.price}"></label></p>
+        <p><label>Stock:
+            <input type="number" name="stock"
+             value="{product.stock}"></label></p>
+        <button type="submit">Update</button>
+    </form>
+    <p><a href='/database/'>Back</a></p>""")
+
+
+def product_delete(request, pk):
+    product = get_object_or_404(Product, pk=pk)
+    product.delete()
+    return HttpResponse("<h1>Product Deleted!</h1>"
+                        "<p><a href='/database/'>Back</a></p>")
+
+
+# --- Authentication ---
+def auth_login(request):
+    if request.method == 'POST':
+        user = authenticate(request,
+                            username=request.POST.get('username'),
+                            password=request.POST.get('password'))
+        if user is not None:
+            login(request, user)
+            request.session['logged_in_user'] = user.username
+            return HttpResponse(f"<h1>Welcome, {user.username}!</h1>"
+                f"<p><a href='/auth/'>Status</a> | "
+                f"<a href='/auth/logout/'>Logout</a></p>")
+        return HttpResponse("<h1>Login Failed</h1>"
+                            "<p><a href='/auth/login/'>Try Again</a></p>")
+
+    csrf = get_token(request)
+    return HttpResponse(f"""
+        <h1>Login</h1>
+        <form method="post">
+            <input type="hidden" name="csrfmiddlewaretoken" value="{csrf}">
+            <p><label>Username:
+                <input type="text" name="username" required></label></p>
+            <p><label>Password:
+                <input type="password" name="password" required></label></p>
+            <button type="submit">Login</button>
+        </form>
+        <p><a href="/">Back to Home</a></p>""")
+
+
+@login_required
+def auth_logout(request):
+    username = request.user.username
+    logout(request)
+    return HttpResponse(f"<h1>Logged Out</h1><p>Goodbye, {username}!</p>"
+                        f"<p><a href='/'>Home</a></p>")
+
+
+def auth_status(request):
+    user = request.user
+    session_id = (request.session.session_key
+                  if request.session.session_key else 'No session')
+    content = f"""
+    <h1>Authentication Status</h1>
+    <ul>
+        <li><strong>Authenticated:</strong> {user.is_authenticated}</li>
+        <li><strong>Username:</strong>
+            {user.username if user.is_authenticated else 'Anonymous'}</li>
+        <li><strong>User ID:</strong>
+            {user.id if user.is_authenticated else 'N/A'}</li>
+        <li><strong>Session ID:</strong> {session_id}</li>
+    </ul>
+    """
+    if user.is_authenticated:
+        content += "<p><a href='/auth/logout/'>Logout</a></p>"
+    else:
+        content += "<p><a href='/auth/login/'>Login</a></p>"
+    content += "<p><a href='/'>Home</a></p>"
+    return HttpResponse(content)
+
+
+def nosql_demo(request):
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        key = request.POST.get('key', '')
+        value = request.POST.get('value', '')
+
+        if action == 'create':
+            cache.set(key, value, timeout=3600)
+            message = f"Created: {key} = {value}"
+        elif action == 'read':
+            result = cache.get(key, 'Key not found')
+            message = f"Read: {key} = {result}"
+        elif action == 'update':
+            cache.set(key, value, timeout=3600)
+            message = f"Updated: {key} = {value}"
+        elif action == 'delete':
+            cache.delete(key)
+            message = f"Deleted: {key}"
+        else:
+            message = "Invalid action"
+
+        request.session['last_nosql_action'] = message
+
+    all_keys = ['user:1', 'user:2', 'config:app', 'session:abc123']
+    cache_data = {k: cache.get(k) for k in all_keys if cache.get(k)}
+
+    context = {
+        'title': 'NoSQL Key-Value Store Demo',
+        'cache_data': cache_data,
+        'message': request.session.get('last_nosql_action', '')
+    }
+    template = loader.get_template('demo/nosql.html')
+    return HttpResponse(template.render(context, request))
+\end{lstlisting}
+
+\subsection{Middleware (\texttt{demo/middleware.py})}
+
+Three custom middleware classes demonstrating logging, error handling, and security headers.
+
+\begin{lstlisting}[style=python]
+import time
+import logging
+from django.http import HttpResponse
+
+logger = logging.getLogger(__name__)
+
+
+class LoggingMiddleware:
+    """Logs every request: method, path, user, and response duration."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        start_time = time.time()
+
+        log_msg = f"Request: {request.method} {request.path}"
+        user_msg = (f"User: {request.user.username}"
+                    if request.user.is_authenticated else "User: Anonymous")
+        logger.info(log_msg)
+        logger.info(user_msg)
+        print(f"[MIDDLEWARE LOG] {log_msg}")
+        print(f"[MIDDLEWARE LOG] {user_msg}")
+
+        response = self.get_response(request)
+
+        duration = time.time() - start_time
+        resp_msg = (f"Response: {response.status_code}"
+                    f" (Duration: {duration:.3f}s)")
+        logger.info(resp_msg)
+        print(f"[MIDDLEWARE LOG] {resp_msg}")
+
+        return response
+
+
+class ErrorHandlingMiddleware:
+    """Catches unhandled exceptions and returns a plain error page."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return self.get_response(request)
+
+    def process_exception(self, request, exception):
+        logger.error(f"Exception: {str(exception)}")
+        print(f"[MIDDLEWARE ERROR] Exception: {str(exception)}")
+        return HttpResponse(f"""
+            <h1>Error Occurred</h1>
+            <p>Error: {str(exception)}</p>
+            <p><a href="/">Go Home</a></p>
+        """, status=500)
+
+
+class SecurityHeadersMiddleware:
+    """Appends security HTTP headers to every response."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        response['X-Content-Type-Options'] = 'nosniff'
+        response['X-Frame-Options'] = 'DENY'
+        response['X-XSS-Protection'] = '1; mode=block'
+        response['Strict-Transport-Security'] = (
+            'max-age=31536000; includeSubDomains')
+        return response
+\end{lstlisting}
+
+\subsection{Templates (\texttt{templates/demo/})}
+
+\subsubsection*{form.html}
+
+\begin{lstlisting}[style=html]
+<!DOCTYPE html>
+<html>
+<head><title>{{ title }}</title></head>
+<body>
+    <h1>{{ title }}</h1>
+
+    <h2>Session Info</h2>
+    <p>Visit count: {{ visit_count }}</p>
+    <p>Last visit: {{ last_visit }}</p>
+
+    <h2>Session Data</h2>
+    <table border="1" cellpadding="5">
+        <tr><th>Key</th><th>Value</th></tr>
+        {% for key, value in session_data.items %}
+        <tr><td>{{ key }}</td><td>{{ value }}</td></tr>
+        {% endfor %}
+    </table>
+
+    <h2>GET Form</h2>
+    <form method="get" action="/form/search/">
+        <label>Search: <input type="text" name="q"></label>
+        <button type="submit">Search</button>
+    </form>
+
+    <h2>POST Form</h2>
+    <form method="post" action="/form/submit/">
+        {% csrf_token %}
+        <p><label>Name: <input type="text" name="name"></label></p>
+        <p><label>Email: <input type="email" name="email"></label></p>
+        <p><label>Message: <textarea name="message"></textarea></label></p>
+        <button type="submit">Submit</button>
+    </form>
+
+    <p><a href="/">Home</a></p>
+</body>
+</html>
+\end{lstlisting}
+
+\subsubsection*{database.html}
+
+\begin{lstlisting}[style=html]
+<!DOCTYPE html>
+<html>
+<head><title>{{ title }}</title></head>
+<body>
+    <h1>{{ title }}</h1>
+
+    <h2>Categories</h2>
+    <ul>
+        {% for category in categories %}
+        <li>{{ category.name }}</li>
+        {% empty %}
+        <li>No categories yet</li>
+        {% endfor %}
+    </ul>
+
+    <h2>Products</h2>
+    <p><a href="/database/create/">+ Create New Product</a></p>
+    <table border="1" cellpadding="5">
+        <tr>
+            <th>ID</th><th>Name</th><th>Price</th>
+            <th>Category</th><th>Stock</th><th>Actions</th>
+        </tr>
+        {% for product in products %}
+        <tr>
+            <td>{{ product.id }}</td>
+            <td>{{ product.name }}</td>
+            <td>${{ product.price }}</td>
+            <td>{{ product.category.name }}</td>
+            <td>{{ product.stock }}</td>
+            <td>
+                <a href="/database/{{ product.id }}/">View</a> |
+                <a href="/database/{{ product.id }}/update/">Edit</a> |
+                <a href="/database/{{ product.id }}/delete/">Delete</a>
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No products yet.</td></tr>
+        {% endfor %}
+    </table>
+
+    <h2>ORM Examples</h2>
+    <ul>
+        <li>Product.objects.all()</li>
+        <li>Product.objects.filter(price__gt=10)</li>
+        <li>Product.objects.get(id=1)</li>
+        <li>Product.objects.count()</li>
+    </ul>
+    <p><a href="/">Home</a></p>
+</body>
+</html>
+\end{lstlisting}
+
+\subsubsection*{nosql.html}
+
+\begin{lstlisting}[style=html]
+<!DOCTYPE html>
+<html>
+<head><title>{{ title }}</title></head>
+<body>
+    <h1>{{ title }}</h1>
+    <p><strong>NoSQL</strong> = Key-Value store (no tables, no SQL queries)</p>
+    <p>Django Cache Framework = File-based key-value storage</p>
+
+    {% if message %}<p>{{ message }}</p>{% endif %}
+
+    <h3>Create / Update</h3>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create">
+        <p><label>Key: <input type="text" name="key"></label></p>
+        <p><label>Value: <input type="text" name="value"></label></p>
+        <button type="submit">Create/Update</button>
+    </form>
+
+    <h3>Read</h3>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="read">
+        <p><label>Key: <input type="text" name="key"></label></p>
+        <button type="submit">Read</button>
+    </form>
+
+    <h3>Delete</h3>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="delete">
+        <p><label>Key: <input type="text" name="key"></label></p>
+        <button type="submit">Delete</button>
+    </form>
+
+    <h2>Current Cache Data</h2>
+    <table border="1" cellpadding="5">
+        <tr><th>Key</th><th>Value</th></tr>
+        {% for key, value in cache_data.items %}
+        <tr><td>{{ key }}</td><td>{{ value }}</td></tr>
+        {% empty %}
+        <tr><td colspan="2">No data in cache.</td></tr>
+        {% endfor %}
+    </table>
+
+    <h2>Relational vs NoSQL Comparison</h2>
+    <table border="1" cellpadding="5">
+        <tr>
+            <th>Feature</th>
+            <th>Relational (SQLite)</th>
+            <th>NoSQL (Cache)</th>
+        </tr>
+        <tr>
+            <td>Storage</td>
+            <td>Tables with rows/columns</td>
+            <td>Key-Value pairs</td>
+        </tr>
+        <tr>
+            <td>Query</td>
+            <td>SELECT * FROM products</td>
+            <td>cache.get('product:123')</td>
+        </tr>
+        <tr>
+            <td>Schema</td>
+            <td>Fixed schema (migrations)</td>
+            <td>Schema-less (flexible)</td>
+        </tr>
+        <tr>
+            <td>Relationships</td>
+            <td>ForeignKey, JOIN queries</td>
+            <td>None (denormalized)</td>
+        </tr>
+        <tr>
+            <td>ACID</td>
+            <td>Full ACID compliance</td>
+            <td>Eventually consistent</td>
+        </tr>
+    </table>
+    <p><a href="/">Home</a> | <a href="/database/">Relational DB</a></p>
+</body>
+</html>
+\end{lstlisting}
+
+\subsection{Settings}
+
+\begin{lstlisting}[style=python]
+INSTALLED_APPS = [
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+    'demo',   # Our application
+]
+
+MIDDLEWARE = [
+    'django.middleware.security.SecurityMiddleware',
+    'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.common.CommonMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',
+    'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django.contrib.messages.middleware.MessageMiddleware',
+    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'demo.middleware.LoggingMiddleware',          # Custom: logs requests
+    'demo.middleware.ErrorHandlingMiddleware',    # Custom: catches exceptions
+    'demo.middleware.SecurityHeadersMiddleware',  # Custom: security headers
+]
+
+# Session configuration
+SESSION_ENGINE = 'django.contrib.sessions.backends.db'
+SESSION_COOKIE_AGE = 86400   # 24 hours
+
+# Relational database (SQLite)
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    }
+}
+
+# NoSQL-style key-value cache (file-based)
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.filebased.FileBasedCache',
+        'LOCATION': BASE_DIR / 'cache_data',
+    }
+}
+
+# Logging to console
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {
+        'console': {'class': 'logging.StreamHandler'},
+    },
+    'root': {
+        'handlers': ['console'],
+        'level': 'INFO',
+    },
+}
+\end{lstlisting}
+
+\section{Output Screenshots}
+
+\begin{figure}[H]
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{../figures/home-page.png}
+    \end{center}
+    \caption{Home page at /}
+\end{figure}
+
+
+\begin{figure}[H]
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{../figures/requests-responses.png}
+    \end{center}
+    \caption{Requests and Responses at /requests/}
+\end{figure}
+
+\begin{figure}[H]
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{../figures/form.png}
+    \end{center}
+    \caption{Form Handling and Sessions at /form/}
+\end{figure}
+
+\begin{figure}[H]
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{../figures/database-crud.png}
+    \end{center}
+    \caption{Database and CRUD at /database/}
+\end{figure}
+
+\begin{figure}[H]
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{../figures/nosql.png}
+    \end{center}
+    \caption{NoSQL Key-Value Store at /nosql/}
+\end{figure}
+
+\begin{figure}[H]
+    \begin{center}
+        \includegraphics[width=0.95\textwidth]{../figures/auth.png}
+    \end{center}
+    \caption{Authentication at /auth/}
+\end{figure}
+
+\end{document}
